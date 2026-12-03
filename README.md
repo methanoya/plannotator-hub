@@ -20,14 +20,17 @@ sandbox: Plannotator 127.0.0.1:19432 ◄── ssh client ── via sbx gateway
 
 ## Host setup
 
-    cp .env.example .env               # set HUB_HOST (e.g. $(hostname).local), HUB_USER, HUB_PASSWORD
+    cp .env.example .env               # set HUB_USER, HUB_PASSWORD; optionally HUB_CERT_NAMES
     touch keys/authorized_keys         # one line per sandbox public key
     docker compose up -d --build
 
 - 19432 (HTTPS + basic auth) listens on all interfaces; 2222 (SSH tunnels) on loopback only.
-- TLS: a self-signed certificate for `HUB_HOST` (+ `localhost`) is generated once. Browsers warn until
-  you accept it. To use [mkcert](https://github.com/FiloSottile/mkcert) instead:
-  `mkcert -cert-file certs/cert.pem -key-file certs/key.pem <host>.local localhost`, then restart.
+- TLS: a self-signed certificate is generated for the names and IPs in `HUB_CERT_NAMES` (optional,
+  e.g. `myhost.local,192.168.1.10`; `localhost` and `127.0.0.1` are always added). It is regenerated
+  only when that list changes. Browsers warn until you accept it. The list matters only if you make
+  your devices trust the certificate; then every name or IP you type must be in it. To use [mkcert](https://github.com/FiloSottile/mkcert) instead:
+  `mkcert -cert-file certs/cert.pem -key-file certs/key.pem <host>.local <host-ip> localhost`, then restart
+  (`HUB_CERT_NAMES` is then ignored).
 - Plain `http://` on 19432 redirects to `https://`.
 
 ### Firewall (ufw)
@@ -50,8 +53,8 @@ If ufw allows the Tailscale interface (`ufw allow in on tailscale0`), tailnet de
 ### Name resolution
 
 `<host>.local` resolves via mDNS (Avahi on Linux, built into macOS). Some clients (Windows, Android)
-may not resolve it; use the host's IP address or a hosts-file entry. Then the certificate doesn't
-match the name, so expect a warning unless the IP is in the certificate.
+may not resolve it; use the host's IP address or a hosts-file entry. Add that IP to `HUB_CERT_NAMES`
+if your devices trust the certificate.
 
 ## Each sandbox
 

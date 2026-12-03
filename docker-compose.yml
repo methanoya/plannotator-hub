@@ -12,7 +12,7 @@ services:
     build: ./proxy
     restart: unless-stopped
     ports: ["${HUB_HTTPS_PORT:-19432}:19432"]
-    environment: [HUB_HOST, HUB_USER, HUB_PASSWORD]
+    environment: [HUB_CERT_NAMES, HUB_USER, HUB_PASSWORD]
     volumes:
       - sockets:/run/hub:ro
       - tls:/etc/nginx/certs
