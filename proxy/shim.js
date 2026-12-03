@@ -2,7 +2,7 @@
    Based on Plannotator's door shim (packages/shared/inbox/door-base-shim.ts, MIT OR Apache-2.0),
    plus per-sandbox names for Web Locks / BroadcastChannel (its shared SSE streams), history, open. */
 (function () {
-  var W = window, B = W.__ppBase, L = W.location, N = W.navigator;
+  var W = window, B = W.__hubBase, L = W.location, N = W.navigator;
   if (!B) return;
   function fix(u) {
     if (u instanceof URL) u = u.href;

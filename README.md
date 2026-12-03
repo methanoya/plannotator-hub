@@ -7,25 +7,25 @@ inside many Docker sandboxes (`sbx`), with no `sbx port publish` per sandbox:
     https://<host>:19432/<sandbox-name>/   that sandbox's Plannotator
 
 Each sandbox dials out to the host over SSH and exposes its Plannotator as a Unix socket
-`/run/pp/<sandbox-name>.sock`. nginx serves `/<sandbox-name>/` from that socket. Plannotator only
+`/run/hub/<sandbox-name>.sock`. nginx serves `/<sandbox-name>/` from that socket. Plannotator only
 works at the root of a site, so nginx rewrites the page and injects a small shim
 (`proxy/shim.js`, based on Plannotator's own Cloudflare "door") so it works under a path
 prefix.
 
 ```
-browser ── https://<host>:19432/<sandbox>/ ──► nginx (proxy) ──► /run/pp/<sandbox>.sock
+browser ── https://<host>:19432/<sandbox>/ ──► nginx (proxy) ──► /run/hub/<sandbox>.sock
                                                                     ▲ ssh -R (Unix socket)
 sandbox: Plannotator 127.0.0.1:19432 ◄── ssh client ── via sbx gateway ──► sshd 127.0.0.1:2222
 ```
 
 ## Host setup
 
-    cp .env.example .env               # set PP_HOST (e.g. $(hostname).local), PP_USER, PP_PASSWORD
+    cp .env.example .env               # set HUB_HOST (e.g. $(hostname).local), HUB_USER, HUB_PASSWORD
     touch keys/authorized_keys         # one line per sandbox public key
     docker compose up -d --build
 
 - 19432 (HTTPS + basic auth) listens on all interfaces; 2222 (SSH tunnels) on loopback only.
-- TLS: a self-signed certificate for `PP_HOST` (+ `localhost`) is generated once. Browsers warn until
+- TLS: a self-signed certificate for `HUB_HOST` (+ `localhost`) is generated once. Browsers warn until
   you accept it. To use [mkcert](https://github.com/FiloSottile/mkcert) instead:
   `mkcert -cert-file certs/cert.pem -key-file certs/key.pem <host>.local localhost`, then restart.
 - Plain `http://` on 19432 redirects to `https://`.
@@ -57,11 +57,11 @@ match the name, so expect a warning unless the IP is in the certificate.
 
 1. Create a key and add its public key to the host's `keys/authorized_keys`:
 
-       ssh-keygen -t ed25519 -N '' -f ~/.ssh/pp && cat ~/.ssh/pp.pub
+       ssh-keygen -t ed25519 -N '' -f ~/.ssh/hub && cat ~/.ssh/hub.pub
 
 2. Start the tunnel. It reconnects after every host restart:
 
-       while :; do ssh -N -p 2222 -i ~/.ssh/pp -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=~/.ssh/pp_known_hosts -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -o ProxyCommand='socat - PROXY:gateway.docker.internal:%h:%p,proxyport=3128' -R /run/pp/$SANDBOX_NAME.sock:127.0.0.1:19432 tunnel@host.docker.internal; sleep 5; done &
+       while :; do ssh -N -p 2222 -i ~/.ssh/hub -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=~/.ssh/hub_known_hosts -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -o ProxyCommand='socat - PROXY:gateway.docker.internal:%h:%p,proxyport=3128' -R /run/hub/$SANDBOX_NAME.sock:127.0.0.1:19432 tunnel@host.docker.internal; sleep 5; done &
 
    `host.docker.internal` reaches the host's loopback through the sandbox gateway. This needs
    `socat` in the sandbox.
@@ -84,7 +84,7 @@ shares the folder) controls the host's Docker.
 
 ## Security notes
 
-- Plannotator has no login. The hub's basic auth is the only gate, so keep `PP_PASSWORD` strong.
+- Plannotator has no login. The hub's basic auth is the only gate, so keep `HUB_PASSWORD` strong.
 - Every authorized key can register any sandbox name. Use it with sandboxes you trust, and keep names
   unique.
 - All sandboxes share one browser origin (cookies, storage, page privileges). The shim gives each

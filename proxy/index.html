@@ -3,7 +3,7 @@
 <style>body{font:16px system-ui,sans-serif;margin:2rem;max-width:40rem}a{font-weight:600}</style>
 <h1>plannotator-hub</h1><ul id="l"><li>loading…</ul>
 <script>
-fetch("/_pp/sockets/").then(r => r.json()).then(files => {
+fetch("/_hub/sockets/").then(r => r.json()).then(files => {
   const l = document.getElementById("l"), names = files.map(f => f.name).filter(n => n.endsWith(".sock")).map(n => n.slice(0, -5));
   l.textContent = "";
   if (!names.length) l.innerHTML = "<li>No sandbox connected.";
