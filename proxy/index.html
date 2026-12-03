@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>plannotator-hub</title>
+<style>body{font:16px system-ui,sans-serif;margin:2rem;max-width:40rem}a{font-weight:600}</style>
+<h1>plannotator-hub</h1><ul id="l"><li>loading…</ul>
+<script>
+fetch("/_pp/sockets/").then(r => r.json()).then(files => {
+  const l = document.getElementById("l"), names = files.map(f => f.name).filter(n => n.endsWith(".sock")).map(n => n.slice(0, -5));
+  l.textContent = "";
+  if (!names.length) l.innerHTML = "<li>No sandbox connected.";
+  for (const n of names) {
+    const li = document.createElement("li"), a = document.createElement("a");
+    a.href = "/" + n + "/"; a.textContent = n; li.append(a, " …"); l.append(li);
+    fetch(a.href, { method: "HEAD" }).then(r => { li.lastChild.textContent = r.ok ? "" : " (offline)"; if (!r.ok) a.removeAttribute("href"); });
+  }
+});
+</script>

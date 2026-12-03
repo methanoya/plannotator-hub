@@ -1,0 +1,23 @@
+name: plannotator-hub
+services:
+  sshd:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:${PP_SSH_PORT:-2222}:22"]
+    volumes:
+      - sockets:/run/pp
+      - hostkeys:/etc/ssh/keys
+      - ./keys:/etc/pp/keys:ro
+  proxy:
+    build: ./proxy
+    restart: unless-stopped
+    ports: ["${PP_HTTPS_PORT:-19432}:19432"]
+    environment: [PP_HOST, PP_USER, PP_PASSWORD]
+    volumes:
+      - sockets:/run/pp:ro
+      - tls:/etc/nginx/certs
+      - ./certs:/etc/nginx/user-certs:ro
+volumes:
+  sockets:
+  hostkeys:
+  tls:

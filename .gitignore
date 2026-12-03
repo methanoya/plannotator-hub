@@ -1,0 +1,7 @@
+# secrets and host-specific state
+.env
+keys/authorized_keys
+certs/*.pem
+.restart
+.watch.log
+.watch.log.tmp
