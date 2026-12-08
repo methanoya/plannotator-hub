@@ -66,4 +66,4 @@ rc=0
 sleep 3
 "$HUB_DIR/tunnel.sh" status || true
 [ "$rc" = 0 ] || exit "$rc"
-echo "Plannotator for this sandbox: https://<hub-host>:19432/$HUB_NAME/"
+echo "Plannotator for this sandbox: <hub address from the human's message>/$HUB_NAME/"

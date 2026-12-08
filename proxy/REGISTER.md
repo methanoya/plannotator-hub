@@ -2,9 +2,9 @@
 
 You are an agent inside a Docker sandbox (`sbx`). Registration connects this sandbox to the hub on
 the human's machine, so the human can open this sandbox's Plannotator at
-`https://<hub-host>:19432/<SANDBOX_NAME>/`. Plannotator itself is installed separately
-(PLANNOTATOR.md, next to this file). You need the **hub key pin** and the hub's SSH port from the
-human's message.
+`<hub address>/<SANDBOX_NAME>/`. From the human's message you need the hub address for their
+browser, the **hub key pin** and the hub's SSH port. Plannotator itself is installed separately
+(PLANNOTATOR.md, next to this file).
 
 ## 1. Get the registration password
 
@@ -60,8 +60,8 @@ into `/etc/sandbox-persistent.sh`. The setup is safe to run again. It:
 Tell the human:
 - the sandbox name;
 - the tunnel status;
-- the URL `https://<hub-host>:19432/<SANDBOX_NAME>/`. `<hub-host>` is the human's machine; ask if
-  you don't know it.
+- the URL: the hub address from the human's message + `<SANDBOX_NAME>/`. If you have no hub
+  address, ask the human for it.
 
 New shells pick up the Plannotator variables automatically. Restart your agent session if it was
 started before registration.

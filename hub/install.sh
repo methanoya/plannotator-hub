@@ -64,7 +64,8 @@ fi
 cat <<EOF
 Browser:   https://$cn:$port/   (user and password: HUB_USER / HUB_PASSWORD in hub/.env)
 Sandboxes: paste this to the agent in each sandbox (also on the dashboard); it asks for HUB_REGISTER_PASSWORD:
-  Set up plannotator-hub in this sandbox. Hub key pin: sha256//$pin
+  Set up plannotator-hub in this sandbox. Hub address for my browser: https://$cn:$port/
+  Hub key pin: sha256//$pin
   Hub SSH port: $sshport
   Fetch your instructions with:
     curl -fsS -k --pinnedpubkey 'sha256//$pin' https://host.docker.internal:$port/_hub/proxy/PLANNOTATOR.md

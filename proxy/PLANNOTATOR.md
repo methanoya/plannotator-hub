@@ -4,8 +4,9 @@ You are an agent inside a Docker sandbox (`sbx`). Install
 [Plannotator](https://github.com/backnotprop/plannotator) so the human can review your plans in
 their browser through the plannotator-hub. Follow the steps in order; each one is safe to repeat.
 
-The human's message gave you the **hub key pin** (`sha256//…`), the hub's SSH port, and the address
-you fetched this file from. Keep all three: step 3 needs them. Fetch files from the hub only with
+The human's message gave you the **hub address for their browser**, the **hub key pin**
+(`sha256//…`), the hub's SSH port, and the address you fetched this file from. Keep all four:
+steps 3 and 4 need them. Fetch files from the hub only with
 that pin, as in the human's `curl` command. If curl reports that the pin doesn't match, stop and
 tell the human: you may not be talking to their hub.
 
@@ -56,12 +57,9 @@ Restart your agent session afterwards, so the hooks see the variables.
 ## 4. Tell the human where to look
 
 Plannotator prints `http://localhost:19432` when a review opens. That address only works inside
-the sandbox. Give the human the hub address instead:
-
-    https://<hub-host>:19432/<SANDBOX_NAME>/
-
-`<hub-host>` is the human's machine, for example `myhost.local`; ask if you don't know it. List
-all connected sandboxes at `https://<hub-host>:19432/`.
+the sandbox. Give the human this sandbox's page on the hub instead: the hub address from their message, followed
+by the sandbox name and a slash, e.g. `https://myhost.local:19432/<SANDBOX_NAME>/`. The hub
+address itself lists all connected sandboxes.
 
 ## Report
 
