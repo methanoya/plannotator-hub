@@ -1,0 +1,3 @@
+services:
+  sshd: {container_name: hub-smoke-sshd}
+  nginx: {container_name: hub-smoke-nginx}

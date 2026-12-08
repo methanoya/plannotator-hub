@@ -1,0 +1,4 @@
+# left over from the old layout (the watch loop now runs in hub/)
+.restart
+.watch.log
+.watch.log.tmp

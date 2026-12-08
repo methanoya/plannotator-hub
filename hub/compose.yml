@@ -1,0 +1,29 @@
+name: plannotator-hub
+services:
+  sshd:
+    build: ./sshd
+    container_name: plannotator-hub-sshd
+    restart: unless-stopped
+    ports: ["${HUB_SSH_PORT:-2222}:22"]
+    environment: [HUB_REGISTER_PASSWORD]
+    volumes:
+      - sockets:/run/hub
+      - hostkeys:/etc/ssh/keys
+      - registered:/var/lib/hub
+      - ./keys:/etc/hub/keys:ro
+  nginx:
+    build: ./nginx
+    container_name: plannotator-hub-nginx
+    restart: unless-stopped
+    labels:   # a new certificate recreates nginx
+      plannotator-hub.cert: ${HUB_CERT_FINGERPRINT:-}
+    ports: ["${HUB_HTTPS_PORT:-19432}:19432"]
+    environment: [HUB_USER, HUB_PASSWORD, HUB_SSH_PORT]
+    volumes:
+      - sockets:/run/hub:ro
+      - ./certs:/etc/nginx/certs:ro
+      - ../proxy:/usr/share/nginx/proxy:ro
+volumes:
+  sockets:
+  hostkeys:
+  registered:

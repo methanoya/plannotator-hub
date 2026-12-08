@@ -1,0 +1,39 @@
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
+PidFile /run/sshd.pid
+LogLevel VERBOSE
+AllowUsers tunnel register
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+# manual keys (hub/keys/authorized_keys) + keys added by the register account
+AuthorizedKeysFile /etc/hub/keys/authorized_keys /var/lib/hub/registered_keys
+StrictModes no
+MaxAuthTries 3
+PermitTTY no
+X11Forwarding no
+AllowAgentForwarding no
+PermitUserRC no
+AllowTcpForwarding no
+AllowStreamLocalForwarding no
+StreamLocalBindUnlink yes
+StreamLocalBindMask 0111
+ClientAliveInterval 20
+
+Match User tunnel
+    AuthenticationMethods publickey
+    # OpenSSH 10 needs remote TCP forwarding enabled for remote Unix-socket forwards;
+    # PermitListen none still refuses every TCP listen.
+    AllowTcpForwarding remote
+    PermitListen none
+    AllowStreamLocalForwarding remote
+    # forwarding only: no shell, no command
+    MaxSessions 0
+
+Match User register
+    PubkeyAuthentication no
+    PasswordAuthentication yes
+    AuthenticationMethods password
+    DisableForwarding yes
+    MaxSessions 1
+    ForceCommand /usr/local/bin/register-key
