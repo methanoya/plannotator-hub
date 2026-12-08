@@ -1,7 +1,7 @@
 #!/bin/bash
 # End-to-end test in a local Docker: hub install, registration, the sandbox hook and tunnel, routing.
 # Uses its own Compose project, container names and ports; removes everything when done.
-#   test/smoke.sh            (needs docker compose, openssl, ssh, socat-free loopback, python3, curl)
+#   test/smoke.sh            (needs docker compose, openssl, ssh, python3, curl)
 set -uo pipefail
 ulimit -u 500                        # a hook regression must not fork-bomb the machine
 cd "$(dirname "$0")/.."
@@ -72,6 +72,7 @@ out=$(PW=$RP "$W/reg" api < "$W/k2.pub");                         check "reserve
 out=$(echo 'ssh-ed25519 AAAAnotakey x' | PW=$RP "$W/reg" $NAME);  check "bad key refused" grep -q 'not a valid' <<<"$out"
 
 echo "== sandbox"
+check "install needs HUB_SSH_HOST" sh -c "env -u HUB_SSH_HOST HOME='$C/home' HUB_NAME=$NAME HUB_PERSISTENT_FILE='$W/none' ./proxy/install.sh 2>&1 | grep -q 'set HUB_SSH_HOST'"
 HUB_REGISTER_PASSWORD=$RP "${CENV[@]}" ./proxy/install.sh > "$W/proxy1.log" 2>&1 && ok "proxy install" || { bad "proxy install"; tail -20 "$W/proxy1.log"; }
 HUB_REGISTER_PASSWORD=$RP "${CENV[@]}" ./proxy/install.sh > "$W/proxy2.log" 2>&1
 check "dedicated hub key created and used" grep -qxF "HUB_KEY=$C/home/.ssh/plannotator-hub" "$H/env"

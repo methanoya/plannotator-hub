@@ -20,7 +20,7 @@ The installer:
 - creates `hub/.env` with a browser password and a registration password;
 - makes a self-signed certificate for `<hostname>.local` and the host's IP addresses;
 - starts two containers, `plannotator-hub-nginx` (HTTPS on port 19432) and
-  `plannotator-hub-sshd` (SSH on 127.0.0.1:2222).
+  `plannotator-hub-sshd` (SSH on port 2222).
 
 It prints the browser address and the sandbox command. Open the address; the browser warns about
 the self-signed certificate once. Log in with `HUB_USER` / `HUB_PASSWORD` from `hub/.env`.
@@ -47,6 +47,7 @@ Docker may not open the published port in ufw, so LAN connections hit ufw's defa
 Allow your LAN subnet:
 
     sudo ufw allow from 192.168.1.0/24 to any port 19432 proto tcp
+    sudo ufw allow from 192.168.1.0/24 to any port 2222 proto tcp    # sandboxes on other computers
 
 To check, run `sudo tcpdump -ni <lan-interface> tcp port 19432` on the host while connecting from
 another machine. If no packets arrive, the network doesn't deliver them; if packets arrive with
@@ -61,7 +62,7 @@ resolve it; use the IP address, and list it in `HUB_CERT_NAMES`.
 Open the dashboard, `https://<host>:19432/`, and copy the message under **Connect a sandbox**
 (`hub/install.sh` prints it too). Paste it to the sandbox's agent. The message contains:
 - the hub key pin;
-- the hub's SSH port;
+- the hub SSH host and port;
 - the `curl` command that fetches [`proxy/PLANNOTATOR.md`](proxy/PLANNOTATOR.md) from the hub.
 
 The agent installs Plannotator, then follows [`proxy/REGISTER.md`](proxy/REGISTER.md): it downloads
@@ -128,7 +129,9 @@ Meant for your own sandboxes and your own browsers.
   key can serve any sandbox name, including taking over the name of a connected sandbox. If you
   don't trust a sandbox, don't register it.
 - **Keys.** Registered keys may only forward a Unix socket: no shell, no TCP ports.
-- **Ports.** SSH listens on the host's loopback only. Sandboxes reach it through the sbx gateway.
+- **Ports.** HTTPS (19432) and SSH (2222) are published on all of the host's interfaces, so
+  sandboxes on other computers can connect. The SSH port accepts only the key-only `tunnel` account
+  and the password-only `register` account. Your firewall decides who reaches them.
 - **Served scripts.** `/_hub/proxy/` serves the repo's `proxy/` folder live, and new sandboxes run
   what it serves. Anyone who can write that folder (including agents in a sandbox that has this
   repo mounted) changes what new sandboxes run.
@@ -138,7 +141,7 @@ Meant for your own sandboxes and your own browsers.
 ```
 browser ── https://<host>:19432/<sandbox>/ ──► nginx ──► /run/hub/<sandbox>.sock
                                                             ▲ ssh -R (Unix socket)
-sandbox: Plannotator 127.0.0.1:19432 ◄── ssh ── sbx gateway ──► sshd 127.0.0.1:2222
+sandbox: Plannotator 127.0.0.1:19432 ◄── ssh ── sbx gateway ──► sshd <host>:2222
 ```
 
 Each sandbox dials out to the host's sshd and forwards its Plannotator port to a Unix socket named

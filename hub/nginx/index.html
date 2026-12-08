@@ -20,11 +20,12 @@ fetch("/_hub/sockets/").then(r => r.json()).then(files => {
   }
 });
 fetch("/_hub/setup.json").then(r => r.json()).then(s => {
-  const u = "https://host.docker.internal:" + (location.port || 443) + "/_hub/proxy/PLANNOTATOR.md";
+  // everything comes from the address the human opened the dashboard with
+  const u = location.origin + "/_hub/proxy/PLANNOTATOR.md";
   document.getElementById("m").textContent =
-    "Set up plannotator-hub in this sandbox. Hub address for my browser: " + location.origin + "/\n" +
+    "Set up plannotator-hub in this sandbox. Hub address: " + location.origin + "/\n" +
     "Hub key pin: " + s.pin + "\n" +
-    "Hub SSH port: " + s.sshPort + "\n" +
+    "Hub SSH: " + location.hostname + ":" + s.sshPort + "\n" +
     "Fetch your instructions with:\n" +
     "  curl -fsS -k --pinnedpubkey '" + s.pin + "' " + u + "\n" +
     "Ask me for the registration password.";

@@ -4,9 +4,8 @@ You are an agent inside a Docker sandbox (`sbx`). Install
 [Plannotator](https://github.com/backnotprop/plannotator) so the human can review your plans in
 their browser through the plannotator-hub. Follow the steps in order; each one is safe to repeat.
 
-The human's message gave you the **hub address for their browser**, the **hub key pin**
-(`sha256//…`), the hub's SSH port, and the address you fetched this file from. Keep all four:
-steps 3 and 4 need them. Fetch files from the hub only with
+The human's message gave you the **hub address**, the **hub key pin** (`sha256//…`) and the
+**hub SSH** host and port. Keep all three: steps 3 and 4 need them. Fetch files from the hub only with
 that pin, as in the human's `curl` command. If curl reports that the pin doesn't match, stop and
 tell the human: you may not be talking to their hub.
 
@@ -41,7 +40,7 @@ Follow **REGISTER.md**, fetched from the hub next to this file with the same pin
 
 ```bash
 PIN='sha256//…'                                              # from the human's message
-BASE=https://host.docker.internal:19432/_hub/proxy           # the address you fetched this file from, without the file name
+BASE=<hub address>/_hub/proxy                                # hub address from the human's message
 curl -fsS -k --pinnedpubkey "$PIN" "$BASE/REGISTER.md"
 ```
 

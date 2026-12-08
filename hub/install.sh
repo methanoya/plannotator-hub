@@ -64,11 +64,13 @@ fi
 cat <<EOF
 Browser:   https://$cn:$port/   (user and password: HUB_USER / HUB_PASSWORD in hub/.env)
 Sandboxes: paste this to the agent in each sandbox (also on the dashboard); it asks for HUB_REGISTER_PASSWORD:
-  Set up plannotator-hub in this sandbox. Hub address for my browser: https://$cn:$port/
+  Set up plannotator-hub in this sandbox. Hub address: https://$cn:$port/
   Hub key pin: sha256//$pin
-  Hub SSH port: $sshport
+  Hub SSH: $cn:$sshport
   Fetch your instructions with:
-    curl -fsS -k --pinnedpubkey 'sha256//$pin' https://host.docker.internal:$port/_hub/proxy/PLANNOTATOR.md
+    curl -fsS -k --pinnedpubkey 'sha256//$pin' https://$cn:$port/_hub/proxy/PLANNOTATOR.md
   Ask me for the registration password.
-Other machines on the LAN need a firewall rule, e.g.: sudo ufw allow from <your-lan>/24 to any port $port proto tcp
+Sandboxes and browsers on other machines need firewall rules, e.g.:
+  sudo ufw allow from <your-lan>/24 to any port $port proto tcp
+  sudo ufw allow from <your-lan>/24 to any port $sshport proto tcp
 EOF

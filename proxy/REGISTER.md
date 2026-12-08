@@ -2,8 +2,8 @@
 
 You are an agent inside a Docker sandbox (`sbx`). Registration connects this sandbox to the hub on
 the human's machine, so the human can open this sandbox's Plannotator at
-`<hub address>/<SANDBOX_NAME>/`. From the human's message you need the hub address for their
-browser, the **hub key pin** and the hub's SSH port. Plannotator itself is installed separately
+`<hub address>/<SANDBOX_NAME>/`. From the human's message you need the **hub address**, the
+**hub key pin** and the **hub SSH** host and port. Plannotator itself is installed separately
 (PLANNOTATOR.md, next to this file).
 
 ## 1. Get the registration password
@@ -17,11 +17,11 @@ Download the setup scripts from the hub with the pin, then run them:
 
 ```bash
 PIN='sha256//…'                                              # from the human's message
-BASE=https://host.docker.internal:19432/_hub/proxy           # where you fetched this file from
+BASE=<hub address>/_hub/proxy                                # hub address from the human's message
 mkdir -p ~/plannotator-hub-setup && cd ~/plannotator-hub-setup
 for f in install.sh register.sh tunnel.sh; do curl -fsS -k --pinnedpubkey "$PIN" -O "$BASE/$f" || break; done
 chmod +x install.sh register.sh tunnel.sh
-HUB_SSH_PORT=2222 HUB_REGISTER_PASSWORD='<password>' ./install.sh    # the SSH port from the human's message
+HUB_SSH_HOST=<host> HUB_SSH_PORT=<port> HUB_REGISTER_PASSWORD='<password>' ./install.sh   # "Hub SSH: <host>:<port>"
 ```
 
 If curl reports that the pin doesn't match, stop and tell the human. (With a clone of the
@@ -48,11 +48,11 @@ into `/etc/sandbox-persistent.sh`. The setup is safe to run again. It:
 | Symptom | Meaning | What to do |
 | --- | --- | --- |
 | `curl: (90)` … public key does not match pinned public key | the hub's certificate isn't the one the human's pin is for (the hub regenerated it, or this isn't the hub) | stop; ask the human for the current message from the hub's dashboard |
-| `403` or `Forbidden` from the proxy, or `Connection closed by UNKNOWN` | the sandbox network policy blocks `host.docker.internal:2222` | tell the human which host:port to allow; stop |
-| `Connection refused` | the hub is not running on the host | tell the human to run `hub/install.sh` |
+| `403` or `Forbidden` from the proxy, or `Connection closed by UNKNOWN` | the sandbox network policy blocks the hub's address (HTTPS port or SSH port) | tell the human which host:port to allow; stop |
+| `Connection refused` or a timeout | the hub is not running, or a firewall on the hub's machine blocks the port | tell the human to run `hub/install.sh` |
 | `socat is required` | the sandbox has no `socat` | install it (`sudo apt-get install -y socat`) and run step 2 again |
 | `registration failed`, `Permission denied` | wrong password | ask the human again |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the hub was reinstalled with a new host key | confirm with the human, then `ssh-keygen -R '[host.docker.internal]:2222' -f ~/.ssh/hub_known_hosts` and run step 2 again |
+| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the hub was reinstalled with a new host key | confirm with the human, then `ssh-keygen -R '[<host>]:<port>' -f ~/.ssh/hub_known_hosts` (the hub SSH host and port) and run step 2 again |
 | status says "failing to connect"; the log shows `exit 255` | the hub refuses the tunnel | send the human the last lines of `~/.plannotator-hub/tunnel.log` |
 
 ## 4. Report

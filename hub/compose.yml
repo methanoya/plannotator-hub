@@ -4,7 +4,7 @@ services:
     build: ./sshd
     container_name: plannotator-hub-sshd
     restart: unless-stopped
-    ports: ["127.0.0.1:${HUB_SSH_PORT:-2222}:22"]
+    ports: ["${HUB_SSH_PORT:-2222}:22"]
     environment: [HUB_REGISTER_PASSWORD]
     volumes:
       - sockets:/run/hub

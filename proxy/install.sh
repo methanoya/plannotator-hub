@@ -8,7 +8,7 @@ set -euo pipefail
 unset BASH_ENV ENV   # scripts started from here must not re-source the persistent file
 
 SRC=$(cd "$(dirname "$0")" && pwd)
-HUB_SSH_HOST=${HUB_SSH_HOST:-host.docker.internal}
+HUB_SSH_HOST=${HUB_SSH_HOST:-}
 HUB_SSH_PORT=${HUB_SSH_PORT:-2222}
 HUB_NAME=${HUB_NAME:-${SANDBOX_NAME:-}}
 HUB_DIR=${HUB_DIR:-$HOME/.plannotator-hub}
@@ -20,6 +20,7 @@ die() { echo "install: $*" >&2; exit 1; }
 [[ "$HUB_NAME" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ && "$HUB_NAME" != api && "$HUB_NAME" != assets ]] \
   || die "sandbox name '$HUB_NAME' is not a DNS label or is reserved (api, assets); set HUB_NAME"
 [[ "$HUB_SSH_PORT" =~ ^[0-9]+$ && "$PLANNOTATOR_PORT" =~ ^[0-9]+$ ]] || die "ports must be numbers"
+[ -n "$HUB_SSH_HOST" ] || die "set HUB_SSH_HOST (the host in 'Hub SSH:' of the human's message)"
 for c in ssh ssh-keygen flock setsid; do command -v $c >/dev/null || die "$c is required"; done
 
 # HTTP proxy the sandbox uses to reach the host (empty = connect directly)
