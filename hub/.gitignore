@@ -1,0 +1,6 @@
+.env
+keys/
+certs/
+.restart
+.watch.log
+.watch.log.tmp

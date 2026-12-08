@@ -1,115 +1,142 @@
 # plannotator-hub
 
-A central hub for all your plannotators: one HTTPS address for the [Plannotator](https://github.com/backnotprop/plannotator) sessions running
-inside many Docker sandboxes (`sbx`), with no `sbx port publish` per sandbox:
+One HTTPS address for the [Plannotator](https://github.com/backnotprop/plannotator) sessions
+running in many Docker sandboxes (`sbx`). You don't need `sbx port publish` for each sandbox, and
+you don't need to remember any ports.
 
-    https://<host>:19432/                  list of connected sandboxes
+    https://<host>:19432/                  the connected sandboxes
     https://<host>:19432/<sandbox-name>/   that sandbox's Plannotator
 
-Each sandbox dials out to the host over SSH and exposes its Plannotator as a Unix socket
-`/run/hub/<sandbox-name>.sock`. nginx serves `/<sandbox-name>/` from that socket. Plannotator only
-works at the root of a site, so nginx rewrites the page and injects a small shim
-(`proxy/shim.js`, based on Plannotator's own Cloudflare "door") so it works under a path
-prefix.
+## Set up the hub (once, on the host)
 
-```
-browser ── https://<host>:19432/<sandbox>/ ──► nginx (proxy) ──► /run/hub/<sandbox>.sock
-                                                                    ▲ ssh -R (Unix socket)
-sandbox: Plannotator 127.0.0.1:19432 ◄── ssh client ── via sbx gateway ──► sshd 127.0.0.1:2222
+Needs Docker with Compose, and openssl.
+
+```bash
+cd hub
+./install.sh
 ```
 
-## Host setup
+The installer:
+- creates `hub/.env` with a browser password and a registration password;
+- makes a self-signed certificate for `<hostname>.local` and the host's IP addresses;
+- starts two containers, `plannotator-hub-nginx` (HTTPS on port 19432) and
+  `plannotator-hub-sshd` (SSH on 127.0.0.1:2222).
 
-    cp .env.example .env               # set HUB_USER, HUB_PASSWORD; optionally HUB_CERT_NAMES
-    touch keys/authorized_keys         # one line per sandbox public key
-    docker compose up -d --build
+It prints the browser address and the sandbox command. Open the address; the browser warns about
+the self-signed certificate once. Log in with `HUB_USER` / `HUB_PASSWORD` from `hub/.env`.
 
-- 19432 (HTTPS + basic auth) listens on all interfaces; 2222 (SSH tunnels) on loopback only.
-- TLS: a self-signed certificate is generated for the names and IPs in `HUB_CERT_NAMES` (optional,
-  e.g. `myhost.local,192.168.1.10`; `localhost` and `127.0.0.1` are always added). It is regenerated
-  only when that list changes. Browsers warn until you accept it. The list matters only if you make
-  your devices trust the certificate; then every name or IP you type must be in it. To use [mkcert](https://github.com/FiloSottile/mkcert) instead:
-  `mkcert -cert-file certs/cert.pem -key-file certs/key.pem <host>.local <host-ip> localhost`, then restart
-  (`HUB_CERT_NAMES` is then ignored).
-- Plain `http://` on 19432 redirects to `https://`.
+Rerun `./install.sh` after changing `hub/.env` or after the host's names change. It never
+overwrites values you set.
 
-### Firewall (ufw)
+### Settings (`hub/.env`)
 
-If the hub works on the host but not from other machines, the host firewall is the likely cause. On
-one Ubuntu host, Docker had installed no forwarding rule for the published port, so LAN connections
-hit ufw's `deny (incoming)` default and were dropped. Connections made on the host itself still
-worked. Allow your LAN subnet:
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `HUB_USER`, `HUB_PASSWORD` | `hub`, generated | Browser login |
+| `HUB_REGISTER_PASSWORD` | generated | Sandboxes use it once to register their SSH key. Empty turns registration off |
+| `HUB_CERT_NAMES` | `<hostname>.local` + host IPs | Names and IPs in the certificate, comma-separated |
+| `HUB_HTTPS_PORT`, `HUB_SSH_PORT` | `19432`, `2222` | Published ports |
+
+To use your own certificate (e.g. from `mkcert`), put `cert.pem` and `key.pem` in `hub/certs/` and
+delete `hub/certs/.generated`.
+
+### Reaching the hub from other machines
+
+If the hub works on the host but not from other machines, the host firewall is the likely cause.
+Docker may not open the published port in ufw, so LAN connections hit ufw's default deny.
+Allow your LAN subnet:
 
     sudo ufw allow from 192.168.1.0/24 to any port 19432 proto tcp
 
-To diagnose, run `sudo tcpdump -ni <lan-interface> tcp port 19432` on the host while connecting from
-another machine:
-- no packets: the network doesn't deliver them (another subnet, Wi-Fi client isolation);
-- packets but no answer: the firewall drops them.
+To check, run `sudo tcpdump -ni <lan-interface> tcp port 19432` on the host while connecting from
+another machine. If no packets arrive, the network doesn't deliver them; if packets arrive with
+no answer, the firewall drops them. Tailnet devices can reach the hub if ufw allows the Tailscale
+interface (`ufw allow in on tailscale0`).
 
-If ufw allows the Tailscale interface (`ufw allow in on tailscale0`), tailnet devices can reach
-`https://<host-tailscale-ip>:19432/` without a port rule.
+`<host>.local` resolves via mDNS (Avahi on Linux, built into macOS). Windows and Android may not
+resolve it; use the IP address, and list it in `HUB_CERT_NAMES`.
 
-### Name resolution
+## Connect a sandbox
 
-`<host>.local` resolves via mDNS (Avahi on Linux, built into macOS). Some clients (Windows, Android)
-may not resolve it; use the host's IP address or a hosts-file entry. Add that IP to `HUB_CERT_NAMES`
-if your devices trust the certificate.
+Give the sandbox's agent a clone of this repo and ask it to follow
+[`proxy/PLANNOTATOR.md`](proxy/PLANNOTATOR.md). It installs Plannotator and then follows
+[`proxy/REGISTER.md`](proxy/REGISTER.md). The agent asks you for the registration password
+(`HUB_REGISTER_PASSWORD`). That is the only input it needs.
 
-## Each sandbox
+To do it by hand instead, in the sandbox, from the clone:
 
-1. Create a key and add its public key to the host's `keys/authorized_keys`:
+```bash
+HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
+```
 
-       ssh-keygen -t ed25519 -N '' -f ~/.ssh/hub && cat ~/.ssh/hub.pub
+The script:
+- registers `~/.ssh/id_ed25519.pub` with the hub, creating the key if it's missing;
+- sets `PLANNOTATOR_REMOTE=0`, `PLANNOTATOR_PORT=19432` and `PLANNOTATOR_BROWSER=none` in
+  `/etc/sandbox-persistent.sh`;
+- keeps the tunnel running from there.
 
-2. Start the tunnel. It reconnects after every host restart:
+`~/.plannotator-hub/tunnel.sh status` shows the tunnel's state. Rerunning the setup is safe.
 
-       while :; do ssh -N -p 2222 -i ~/.ssh/hub -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=~/.ssh/hub_known_hosts -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes -o ProxyCommand='socat - PROXY:gateway.docker.internal:%h:%p,proxyport=3128' -R /run/hub/$SANDBOX_NAME.sock:127.0.0.1:19432 tunnel@host.docker.internal; sleep 5; done &
+## Day to day
 
-   `host.docker.internal` reaches the host's loopback through the sandbox gateway. This needs
-   `socat` in the sandbox.
+| Task | How |
+| --- | --- |
+| See connected sandboxes | `https://<host>:19432/` |
+| List registered keys | `docker exec plannotator-hub-sshd cat /var/lib/hub/registered_keys` (the last field is the sandbox name) |
+| Revoke a key | `docker exec plannotator-hub-sshd sh -c "grep -v ' <sandbox-name>\$' /var/lib/hub/registered_keys > /tmp/k; cat /tmp/k > /var/lib/hub/registered_keys"`. A tunnel that's already connected stays up until it reconnects or the container restarts |
+| Turn registration off | Set `HUB_REGISTER_PASSWORD=` (empty) in `hub/.env` and rerun `./install.sh` |
+| Sandbox tunnel log | `~/.plannotator-hub/tunnel.log` in the sandbox |
 
-3. Run Plannotator with:
+## Moving from the old layout
 
-       export PLANNOTATOR_REMOTE=0 PLANNOTATOR_PORT=19432
+Older versions ran from the repo root. After pulling this version, move your settings and keys once,
+before the first `hub/install.sh`:
 
-   It prints `http://localhost:19432`; open `https://<host>:19432/<sandbox-name>/` instead.
+```bash
+mkdir -p hub/keys && mv .env hub/.env && mv keys/authorized_keys hub/keys/
+cd hub && ./install.sh
+```
 
-## Optional: auto-redeploy while developing the hub
+The installer keeps your values, adds `HUB_REGISTER_PASSWORD`, and replaces the old containers. The
+Compose project name stays the same, so the SSH host key is kept and connected sandboxes reconnect
+by themselves. The certificate is new, so browsers warn once more.
 
-Run this on the host in the checkout. It rebuilds the stack whenever `.restart` changes and writes the
-output to `.watch.log`:
+## Security
 
-    while :; do m=$(stat -c %Y .restart 2>/dev/null); [ -n "$m" ] && [ "$m" != "$p" ] && { p=$m; { date; docker compose up -d --build --force-recreate; sleep 3; docker compose ps; docker compose logs --tail=50; } > .watch.log.tmp 2>&1; mv -f .watch.log.tmp .watch.log; }; sleep 2; done
+Meant for your own sandboxes and your own browsers.
+- **Browser.** One login protects everything. All sandboxes share one origin, so a page from
+  one sandbox can talk to another's.
+- **Registration.** Anyone with the registration password can register a key. Turn it off when
+  you're done adding sandboxes.
+- **Sandbox names aren't bound to keys.** OpenSSH can't tie a key to a socket name. Any registered
+  key can serve any sandbox name, including taking over the name of a connected sandbox. If you
+  don't trust a sandbox, don't register it.
+- **Keys.** Registered keys may only forward a Unix socket: no shell, no TCP ports.
+- **Ports.** SSH listens on the host's loopback only. Sandboxes reach it through the sbx gateway.
 
-**Warning:** while this loop runs, anything that can write to the checkout (any agent in a sandbox that
-shares the folder) controls the host's Docker.
+## How it works
 
-## Security notes
+```
+browser ── https://<host>:19432/<sandbox>/ ──► nginx ──► /run/hub/<sandbox>.sock
+                                                            ▲ ssh -R (Unix socket)
+sandbox: Plannotator 127.0.0.1:19432 ◄── ssh ── sbx gateway ──► sshd 127.0.0.1:2222
+```
 
-- Plannotator has no login. The hub's basic auth is the only gate, so keep `HUB_PASSWORD` strong.
-- Every authorized key can register any sandbox name. Use it with sandboxes you trust, and keep names
-  unique.
-- All sandboxes share one browser origin (cookies, storage, page privileges). The shim gives each
-  sandbox its own Web Lock and BroadcastChannel names, so live updates don't mix between tabs.
-- sshd allows only remote Unix-socket forwards: no shell, no TTY, no TCP listens. OpenSSH 10
-  requires `AllowTcpForwarding remote` + `PermitListen none` for this.
-- Sandbox names must be DNS labels (`[a-z0-9-]`). `api` and `assets` are reserved.
+Each sandbox dials out to the host's sshd and forwards its Plannotator port to a Unix socket named
+after the sandbox. nginx serves `/<sandbox>/` from that socket. Plannotator expects to be at the
+root of a site. To make it work under a path, nginx rewrites links in the page and injects a
+small script (`hub/nginx/shim.js`) that adds the path prefix to the app's requests.
 
-## Tested
+| Path | What |
+| --- | --- |
+| `hub/install.sh`, `hub/compose.yml` | Host installer and the two services |
+| `hub/sshd/` | SSH server: `tunnel` account (forwarding only) and `register` account (password, adds keys) |
+| `hub/nginx/` | HTTPS, login, routing, the dashboard and `shim.js` |
+| `proxy/install.sh`, `register.sh`, `tunnel.sh` | Sandbox side |
+| `proxy/PLANNOTATOR.md`, `proxy/REGISTER.md` | Instructions for the sandbox's agent |
+| `test/smoke.sh` | End-to-end test in a local Docker |
 
-End-to-end from a sandbox to a real Ubuntu host:
-- page, assets, API, writes and SSE;
-- a foreign Origin refused;
-- tunnel reconnect;
-- host key persistence;
-- LAN access once the firewall rule was added.
+## Licence
 
-In the sandbox's Docker, headless Chromium rendered a plan with no failed requests.
-
-Not tested: the Plannotator agent-terminal WebSocket.
-
-## Licence notes
-
-`proxy/shim.js` is derived from Plannotator's `door-base-shim.ts` (MIT OR Apache-2.0);
-see `proxy/LICENSE-plannotator-MIT`.
+MIT (see `LICENSE`). `hub/nginx/shim.js` is derived from Plannotator's `door-base-shim.ts`
+(MIT OR Apache-2.0); see `hub/nginx/LICENSE-plannotator-MIT`.
