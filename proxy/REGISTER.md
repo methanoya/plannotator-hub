@@ -60,6 +60,7 @@ into `/etc/sandbox-persistent.sh`. The setup is safe to run again. It:
 | `socat is required` | the sandbox has no `socat` | install it (`sudo apt-get install -y socat`) and run step 2 again |
 | `registration failed`, `Permission denied` | wrong password | ask the human again |
 | `Host key verification failed` or `REMOTE HOST IDENTIFICATION HAS CHANGED` | the hub's SSH key isn't the one in the message (the hub got a new key, or this isn't the hub) | stop; ask the human for the current message from the hub's dashboard, then run step 2 again with its values |
+| status prints `WARNING: these run without PLANNOTATOR_PORT` | those agents started before the setup or were restarted from an old shell; their reviews open on a random port | tell the human the warning's fix: restart them from a new shell, or set the variables in the agent's own settings |
 | status says "failing to connect"; the log shows `exit 255` | the hub refuses the tunnel | send the human the last lines of `~/.plannotator-hub/tunnel.log` |
 
 ## 4. Report
@@ -68,8 +69,12 @@ Tell the human:
 - the sandbox name;
 - the tunnel status;
 - the URL: the hub address from the human's message + `<SANDBOX_NAME>/`. If you have no hub
-  address, ask the human for it.
+  address, ask the human for it;
+- any `WARNING` from the status, with its fix.
 
-New shells pick up the Plannotator variables automatically. If your agent session was started
-before registration, ask the human to restart it from a new shell (not the one it ran in), or
-Plannotator runs on a random port and the hub shows the sandbox as offline.
+New shells pick up the Plannotator variables automatically; agents started before the setup don't.
+Ask the human to restart every agent in this sandbox from a **new shell** (a new terminal or pane,
+or `bash -l` first). Claude Code's `/restart` does not count. Then run
+`~/.plannotator-hub/tunnel.sh status` again: it warns about every agent process that still lacks
+`PLANNOTATOR_PORT=19432`. (`echo $PLANNOTATOR_PORT` in your shell tool can't tell: a new shell
+always has it.)
