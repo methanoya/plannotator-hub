@@ -63,5 +63,6 @@ Tell the human:
 - the URL: the hub address from the human's message + `<SANDBOX_NAME>/`. If you have no hub
   address, ask the human for it.
 
-New shells pick up the Plannotator variables automatically. Restart your agent session if it was
-started before registration.
+New shells pick up the Plannotator variables automatically. If your agent session was started
+before registration, ask the human to restart it from a new shell (not the one it ran in), or
+Plannotator runs on a random port and the hub shows the sandbox as offline.

@@ -51,7 +51,9 @@ Registration also sets Plannotator's variables for every shell:
 - `PLANNOTATOR_BROWSER=none`: there is no browser in the sandbox; the human opens the review through
   the hub.
 
-Restart your agent session afterwards, so the hooks see the variables.
+Afterwards, ask the human to restart your agent session **from a new shell** (a new terminal or
+pane, or `bash -l`). Only a new shell reads the variables; an agent restarted from the shell it was
+started in still runs Plannotator on a random port, and the hub shows the sandbox as offline.
 
 ## 4. Tell the human where to look
 
