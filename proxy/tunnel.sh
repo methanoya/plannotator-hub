@@ -6,12 +6,21 @@ unset BASH_ENV ENV HUB_REGISTER_PASSWORD   # never re-source the persistent file
 DIR=$(cd "$(dirname "$0")" && pwd)
 LOCK=$DIR/tunnel.lock PIDF=$DIR/tunnel.pid LOG=$DIR/tunnel.log
 
+# PLANNOTATOR_PORT has one home: the hub block of the persistent file, where the agents get it too.
+# Read, never sourced (sourcing would run the hook).
+plannotator_port() {
+  local p
+  p=$(sed -n '/^# >>> plannotator-hub >>>$/,/^# <<< plannotator-hub <<<$/s/^export PLANNOTATOR_PORT=//p' \
+    "${HUB_PERSIST:-/etc/sandbox-persistent.sh}" 2>/dev/null | tail -n 1)
+  echo "${p:-19432}"
+}
+
 # Is Plannotator where the tunnel looks? Agents started without the hub's variables open their
 # reviews on a random port. Checks each agent's own environment: $PLANNOTATOR_PORT in a shell says
 # nothing about the agent process that started it.
 plannotator_check() {
   local port drift="" p
-  port=$( . "$DIR/env" 2>/dev/null; echo "${PLANNOTATOR_PORT:-19432}" )
+  port=$( . "$DIR/env" 2>/dev/null; plannotator_port )
   if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
     echo "plannotator: a review is open on port $port"
   else
@@ -51,11 +60,12 @@ case "${1:-}" in
     [ -f "$PIDF" ] && kill -- "-$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; echo "tunnel: stopped"; exit 0 ;;
   --loop)
     . "$DIR/env"
+    PLANNOTATOR_PORT=$(plannotator_port)
     echo $$ > "$PIDF"
     opts=(-N -p "$HUB_SSH_PORT" -i "$HUB_KEY" -o IdentitiesOnly=yes -o BatchMode=yes
           -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/hub_known_hosts" -o ConnectTimeout=10
           -o ServerAliveInterval=30 -o ExitOnForwardFailure=yes
-          -R "/run/hub/$HUB_NAME.sock:127.0.0.1:${PLANNOTATOR_PORT:-19432}")
+          -R "/run/hub/$HUB_NAME.sock:127.0.0.1:$PLANNOTATOR_PORT")
     [ -n "${HUB_PROXY:-}" ] && opts+=(-o "ProxyCommand=socat - PROXY:${HUB_PROXY%:*}:%h:%p,proxyport=${HUB_PROXY##*:}")
     while :; do
       [ "$(stat -c %s "$LOG" 2>/dev/null || echo 0)" -gt 1000000 ] && : > "$LOG"

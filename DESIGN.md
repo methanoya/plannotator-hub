@@ -78,7 +78,11 @@ setup rerun with the current message.
   the tunnel if it isn't running;
 - restarts the tunnel and prints its status.
 
-`tunnel.sh` keeps one `ssh -R /run/hub/<sandbox>.sock:127.0.0.1:19432` running, reconnecting every
+`PLANNOTATOR_PORT` is set in one place only: the marked block of the persistent file, where the
+agents get it. `tunnel.sh` reads it from there (it never sources the file), so the tunnel forwards
+to the port the agents listen on.
+
+`tunnel.sh` keeps one `ssh -R /run/hub/<sandbox>.sock:127.0.0.1:<port>` running, reconnecting every
 5 seconds after a failure. A lock keeps it to one loop per sandbox, however many shells start it.
 Bash scripts read the persistent file again (`BASH_ENV`); a guard variable and `bash -p` keep the
 tunnel from starting itself recursively.

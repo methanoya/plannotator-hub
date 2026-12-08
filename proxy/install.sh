@@ -47,7 +47,7 @@ install -m 755 "$SRC/register.sh" "$SRC/tunnel.sh" "$HUB_DIR/"
 key=$( [ -f "$HUB_DIR/env" ] && . "$HUB_DIR/env" 2>/dev/null; printf '%s' "${HUB_KEY:-}" )   # keep a working key
 {
   printf '%s=%s\n' HUB_NAME "$HUB_NAME" HUB_SSH_HOST "$HUB_SSH_HOST" HUB_SSH_PORT "$HUB_SSH_PORT" \
-    HUB_PROXY "$proxy" PLANNOTATOR_PORT "$PLANNOTATOR_PORT"
+    HUB_PROXY "$proxy" HUB_PERSIST "$PERSIST"   # PLANNOTATOR_PORT lives only in $PERSIST
   [ -z "$key" ] || printf 'HUB_KEY=%s\n' "$key"
 } > "$HUB_DIR/env"
 

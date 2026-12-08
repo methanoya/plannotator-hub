@@ -95,6 +95,10 @@ check "password not stored" sh -c "! grep -rqF '$RP' '$C'"
 sleep 3
 check "status says connected"          sh -c "'$H/tunnel.sh' status | grep -q 'running, connected'"
 check "status: review open on the port"  sh -c "'$H/tunnel.sh' status | grep -q 'a review is open on port $UP'"
+check "port not stored in the env file"   sh -c "! grep -q PLANNOTATOR_PORT '$H/env'"
+sed -i "s/^export PLANNOTATOR_PORT=$UP\$/export PLANNOTATOR_PORT=$((UP+1))/" "$C/persist.sh"
+check "status follows the persistent file" sh -c "'$H/tunnel.sh' status | grep -q 'no review open on port $((UP+1))'"
+sed -i "s/^export PLANNOTATOR_PORT=$((UP+1))\$/export PLANNOTATOR_PORT=$UP/" "$C/persist.sh"
 # port drift: a process named plannotator without PLANNOTATOR_PORT is reported, one with it is not
 mkdir -p "$W/bin" && cp "$(command -v sleep)" "$W/bin/plannotator"
 env -u PLANNOTATOR_PORT "$W/bin/plannotator" 60 & drift_pid=$!

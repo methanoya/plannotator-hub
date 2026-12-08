@@ -87,6 +87,7 @@ resolve it; use the IP address, and list it in `HUB_CERT_NAMES`.
 | Revoke a key | `docker exec plannotator-hub-sshd sh -c "grep -v ' <sandbox-name>\$' /var/lib/hub/registered_keys > /tmp/k; cat /tmp/k > /var/lib/hub/registered_keys"`. A tunnel that's already connected stays up until it reconnects or the container restarts |
 | Turn registration off | Set `HUB_REGISTER_PASSWORD=` (empty) in `hub/.env` and rerun `./install.sh` |
 | Check a sandbox | `~/.plannotator-hub/tunnel.sh status` in the sandbox: the tunnel, whether a review is open, and a warning for agents without the settings. The log is `~/.plannotator-hub/tunnel.log` |
+| Change a sandbox's Plannotator port | Edit `export PLANNOTATOR_PORT=…` in the plannotator-hub block of the sandbox's `/etc/sandbox-persistent.sh` (the only place it's set), then run `~/.plannotator-hub/tunnel.sh stop; ~/.plannotator-hub/tunnel.sh` and restart the agents from a new shell |
 | A sandbox stays "no review open" while a review is open | Its agent runs without `PLANNOTATOR_PORT`; `tunnel.sh status` names it. Restart it from a new shell |
 
 ## Moving from the old layout
