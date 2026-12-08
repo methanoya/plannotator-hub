@@ -54,6 +54,7 @@ HUB_CERT_FINGERPRINT=$(openssl x509 -in certs/cert.pem -noout -fingerprint -sha2
 
 port=$(get HUB_HTTPS_PORT); port=${port:-19432}
 sshport=$(get HUB_SSH_PORT); sshport=${sshport:-2222}
+pin=$(openssl x509 -in certs/cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)
 echo
 if [ ${#created[@]} -gt 0 ]; then
   echo "Created in hub/.env (keep them):"
@@ -62,7 +63,11 @@ if [ ${#created[@]} -gt 0 ]; then
 fi
 cat <<EOF
 Browser:   https://$cn:$port/   (user and password: HUB_USER / HUB_PASSWORD in hub/.env)
-Sandboxes: in each sandbox, from a clone of this repo, with HUB_REGISTER_PASSWORD from hub/.env:
-  HUB_SSH_PORT=$sshport HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
+Sandboxes: paste this to the agent in each sandbox (also on the dashboard); it asks for HUB_REGISTER_PASSWORD:
+  Set up plannotator-hub in this sandbox. Hub key pin: sha256//$pin
+  Hub SSH port: $sshport
+  Fetch your instructions with:
+    curl -fsS -k --pinnedpubkey 'sha256//$pin' https://host.docker.internal:$port/_hub/proxy/PLANNOTATOR.md
+  Ask me for the registration password.
 Other machines on the LAN need a firewall rule, e.g.: sudo ufw allow from <your-lan>/24 to any port $port proto tcp
 EOF

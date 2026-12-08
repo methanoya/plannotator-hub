@@ -58,12 +58,28 @@ resolve it; use the IP address, and list it in `HUB_CERT_NAMES`.
 
 ## Connect a sandbox
 
-Give the sandbox's agent a clone of this repo and ask it to follow
-[`proxy/PLANNOTATOR.md`](proxy/PLANNOTATOR.md). It installs Plannotator and then follows
-[`proxy/REGISTER.md`](proxy/REGISTER.md). The agent asks you for the registration password
-(`HUB_REGISTER_PASSWORD`). That is the only input it needs.
+Open the dashboard, `https://<host>:19432/`, and copy the message under **Connect a sandbox**
+(`hub/install.sh` prints it too). Paste it to the sandbox's agent. The message contains:
+- the hub key pin;
+- the hub's SSH port;
+- the `curl` command that fetches [`proxy/PLANNOTATOR.md`](proxy/PLANNOTATOR.md) from the hub.
 
-To do it by hand instead, in the sandbox, from the clone:
+The agent installs Plannotator, then follows [`proxy/REGISTER.md`](proxy/REGISTER.md): it downloads
+the setup scripts from the hub with the same pin and runs them. It asks you for the registration
+password (`HUB_REGISTER_PASSWORD`).
+
+The hub serves this repo's `proxy/` folder publicly, read-only, at `/_hub/proxy/`. It holds no
+secrets. The pin is the hash of the hub certificate's public key; with it, curl refuses any server
+but your hub, even though the certificate is self-signed. To print the pin on the host:
+
+```bash
+openssl x509 -in hub/certs/cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
+```
+
+The pin changes when the certificate is regenerated (e.g. after changing `HUB_CERT_NAMES`).
+Sandboxes that are already set up are not affected.
+
+To do it by hand from a clone of this repo instead, in the sandbox:
 
 ```bash
 HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
@@ -113,6 +129,9 @@ Meant for your own sandboxes and your own browsers.
   don't trust a sandbox, don't register it.
 - **Keys.** Registered keys may only forward a Unix socket: no shell, no TCP ports.
 - **Ports.** SSH listens on the host's loopback only. Sandboxes reach it through the sbx gateway.
+- **Served scripts.** `/_hub/proxy/` serves the repo's `proxy/` folder live, and new sandboxes run
+  what it serves. Anyone who can write that folder (including agents in a sandbox that has this
+  repo mounted) changes what new sandboxes run.
 
 ## How it works
 

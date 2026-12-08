@@ -53,7 +53,8 @@ check "rerun keeps .env and certificate" test "$sum1" = "$(sha256sum "$W/hub/.en
 sleep 2
 B=https://127.0.0.1:$HTTPS
 check "dashboard needs login"            test "$(code $B/)" = 401
-check "no public scripts"                test "$(code $B/_hub/proxy/install.sh)" = 401
+check "public: install.sh without login" test "$(code $B/_hub/proxy/install.sh)" = 200
+check "dashboard has the connect box"  sh -c "curl -sk --noproxy '*' -u '$AUTH' $B/ | grep -q 'Connect a sandbox'"
 check "dashboard with login"             test "$(code -u "$AUTH" $B/)" = 200
 
 echo "== registration"
@@ -84,6 +85,23 @@ check "page is rewritten for the prefix" sh -c "curl -sk --noproxy '*' -u '$AUTH
 check "/name redirects to /name/"      test "$(code -u "$AUTH" $B/$NAME)" = 302
 check "redirect keeps the query"        sh -c "curl -sk --noproxy '*' -u '$AUTH' -o /dev/null -w '%{redirect_url}' '$B/$NAME?x=1' | grep -q '/$NAME/?x=1'"
 check "root-absolute API by Referer"   test "$(code -u "$AUTH" -H "Referer: https://127.0.0.1:$HTTPS/$NAME/" $B/api/plan)" = 200
+
+echo "== bootstrap from the hub (second sandbox, no clone)"
+check "public: PLANNOTATOR.md without login"  test "$(code $B/_hub/proxy/PLANNOTATOR.md)" = 200
+check "dashboard data needs login"            test "$(code $B/_hub/setup.json)" = 401
+PIN=$(curl -sk --noproxy '*' -u "$AUTH" $B/_hub/setup.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["pin"])')
+CPIN=sha256//$(openssl x509 -in "$W/hub/certs/cert.pem" -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)
+check "dashboard pin = certificate key pin"   test "$PIN" = "$CPIN"
+check "wrong pin refused" sh -c "! curl -fsS -k --noproxy '*' --pinnedpubkey 'sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' $B/_hub/proxy/install.sh"
+C2=$W/client2; mkdir -p "$C2/home/dl"; : > "$C2/persist.sh"
+(cd "$C2/home/dl" && for f in install.sh register.sh tunnel.sh; do curl -fsS -k --noproxy '*' --pinnedpubkey "$PIN" -O "$B/_hub/proxy/$f" || exit 1; done && chmod +x *.sh) \
+  && ok "download with the pin" || bad "download with the pin"
+(cd "$C2/home/dl" && HUB_REGISTER_PASSWORD=$RP env -u BASH_ENV HOME="$C2/home" HUB_SSH_HOST=127.0.0.1 HUB_SSH_PORT=$SSHP \
+  HUB_NAME=smoke-two HUB_PERSISTENT_FILE="$C2/persist.sh" PLANNOTATOR_PORT=$UP ./install.sh) > "$W/proxy-two.log" 2>&1 \
+  && ok "install from the downloaded files" || { bad "install from the downloaded files"; tail -5 "$W/proxy-two.log"; }
+sleep 3
+check "second sandbox page"                   test "$(code -u "$AUTH" $B/smoke-two/)" = 200
+"$C2/home/.plannotator-hub/tunnel.sh" stop >/dev/null 2>&1
 
 echo "== hook"
 "$H/tunnel.sh" stop >/dev/null

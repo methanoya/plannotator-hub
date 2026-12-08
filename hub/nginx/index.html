@@ -1,7 +1,13 @@
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>plannotator-hub</title>
-<style>body{font:16px system-ui,sans-serif;margin:2rem;max-width:40rem}a{font-weight:600}</style>
+<style>body{font:16px system-ui,sans-serif;margin:2rem;max-width:48rem}a{font-weight:600}
+pre{background:#f4f4f4;padding:.8rem;white-space:pre-wrap;word-break:break-all}</style>
 <h1>plannotator-hub</h1><ul id="l"><li>loading…</ul>
+<h2>Connect a sandbox</h2>
+<p>Paste this to the agent in the sandbox. It will ask you for the registration password
+(<code>HUB_REGISTER_PASSWORD</code> in <code>hub/.env</code>).
+<button id="c">Copy</button></p>
+<pre id="m">loading…</pre>
 <script>
 fetch("/_hub/sockets/").then(r => r.json()).then(files => {
   const l = document.getElementById("l"), names = files.map(f => f.name).filter(n => n.endsWith(".sock")).map(n => n.slice(0, -5));
@@ -13,4 +19,14 @@ fetch("/_hub/sockets/").then(r => r.json()).then(files => {
     fetch(a.href, { method: "HEAD" }).then(r => { li.lastChild.textContent = r.ok ? "" : " (offline)"; if (!r.ok) a.removeAttribute("href"); });
   }
 });
+fetch("/_hub/setup.json").then(r => r.json()).then(s => {
+  const u = "https://host.docker.internal:" + (location.port || 443) + "/_hub/proxy/PLANNOTATOR.md";
+  document.getElementById("m").textContent =
+    "Set up plannotator-hub in this sandbox. Hub key pin: " + s.pin + "\n" +
+    "Hub SSH port: " + s.sshPort + "\n" +
+    "Fetch your instructions with:\n" +
+    "  curl -fsS -k --pinnedpubkey '" + s.pin + "' " + u + "\n" +
+    "Ask me for the registration password.";
+});
+document.getElementById("c").onclick = () => navigator.clipboard.writeText(document.getElementById("m").textContent);
 </script>

@@ -4,6 +4,11 @@ You are an agent inside a Docker sandbox (`sbx`). Install
 [Plannotator](https://github.com/backnotprop/plannotator) so the human can review your plans in
 their browser through the plannotator-hub. Follow the steps in order; each one is safe to repeat.
 
+The human's message gave you the **hub key pin** (`sha256//…`), the hub's SSH port, and the address
+you fetched this file from. Keep all three: step 3 needs them. Fetch files from the hub only with
+that pin, as in the human's `curl` command. If curl reports that the pin doesn't match, stop and
+tell the human: you may not be talking to their hub.
+
 ## 1. Check what is already there
 
 ```bash
@@ -31,7 +36,15 @@ Verify: `bash -l -c 'plannotator --version'`.
 
 ## 3. Register this sandbox with the hub
 
-Follow **[REGISTER.md](REGISTER.md)**. Registration also sets Plannotator's variables for every shell:
+Follow **REGISTER.md**, fetched from the hub next to this file with the same pin:
+
+```bash
+PIN='sha256//…'                                              # from the human's message
+BASE=https://host.docker.internal:19432/_hub/proxy           # the address you fetched this file from, without the file name
+curl -fsS -k --pinnedpubkey "$PIN" "$BASE/REGISTER.md"
+```
+
+Registration also sets Plannotator's variables for every shell:
 - `PLANNOTATOR_REMOTE=0`: local mode, bound to 127.0.0.1. The hub's tunnel connects from inside the
   sandbox, so all features stay on. Never set it to `1`.
 - `PLANNOTATOR_PORT=19432`: the port the tunnel forwards to.
