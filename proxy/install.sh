@@ -9,6 +9,7 @@ unset BASH_ENV ENV   # scripts started from here must not re-source the persiste
 
 SRC=$(cd "$(dirname "$0")" && pwd)
 HUB_SSH_HOST=${HUB_SSH_HOST:-}
+HUB_SSH_KEY=${HUB_SSH_KEY:-}
 HUB_SSH_PORT=${HUB_SSH_PORT:-2222}
 HUB_NAME=${HUB_NAME:-${SANDBOX_NAME:-}}
 HUB_DIR=${HUB_DIR:-$HOME/.plannotator-hub}
@@ -21,6 +22,8 @@ die() { echo "install: $*" >&2; exit 1; }
   || die "sandbox name '$HUB_NAME' is not a DNS label or is reserved (api, assets); set HUB_NAME"
 [[ "$HUB_SSH_PORT" =~ ^[0-9]+$ && "$PLANNOTATOR_PORT" =~ ^[0-9]+$ ]] || die "ports must be numbers"
 [ -n "$HUB_SSH_HOST" ] || die "set HUB_SSH_HOST (the host in 'Hub SSH:' of the human's message)"
+[[ "$HUB_SSH_KEY" =~ ^[a-z0-9-]+\ [A-Za-z0-9+/]+=*$ ]] \
+  || die "set HUB_SSH_KEY to the 'Hub SSH key:' line of the human's message (e.g. 'ssh-ed25519 AAAA...')"
 for c in ssh ssh-keygen flock setsid; do command -v $c >/dev/null || die "$c is required"; done
 
 # HTTP proxy the sandbox uses to reach the host (empty = connect directly)
@@ -60,6 +63,11 @@ $CLOSE"
 awk -v o="$OPEN" -v c="$CLOSE" '$0==o{skip=1} !skip{print} $0==c{skip=0}' "$PERSIST" > "$HUB_DIR/persist.tmp"
 printf '%s\n' "$block" >> "$HUB_DIR/persist.tmp"
 cat "$HUB_DIR/persist.tmp" > "$PERSIST" && rm -f "$HUB_DIR/persist.tmp"
+
+# trust only the hub's SSH host key from the setup message
+mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
+if [ "$HUB_SSH_PORT" = 22 ]; then kh=$HUB_SSH_HOST; else kh="[$HUB_SSH_HOST]:$HUB_SSH_PORT"; fi
+printf '%s %s\n' "$kh" "$HUB_SSH_KEY" > "$HOME/.ssh/hub_known_hosts"
 
 rc=0
 "$HUB_DIR/register.sh" "${1:-}" || rc=$?

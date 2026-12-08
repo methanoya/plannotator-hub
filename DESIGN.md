@@ -51,16 +51,21 @@ no secrets. A new sandbox needs nothing but the message from the dashboard:
   every download with `curl -k --pinnedpubkey`, so curl refuses any server but your hub, even
   though the certificate is self-signed.
 - the **hub SSH host and port**.
+- the **hub SSH key**: sshd's public host key. The sandbox setup writes it to
+  `~/.ssh/hub_known_hosts` and connects with `StrictHostKeyChecking=yes`, so the registration
+  password is sent to no SSH server but the hub.
 
 nginx computes the pin when it starts and puts it, with the SSH port, in `/_hub/setup.json` (behind
-the login). To print the pin on the host:
+the login). sshd copies its public host key to the shared volume at start; nginx serves it behind
+the login at `/_hub/ssh-host-key`. To print the pin on the host:
 
 ```bash
 openssl x509 -in hub/certs/cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
 ```
 
-The pin changes when the certificate is regenerated. Sandboxes that are already set up are not
-affected; only new setups need the current message.
+The pin changes when the certificate is regenerated, and the SSH key when the `hostkeys` volume is
+deleted. Sandboxes that are already set up are not affected by a new pin; a new SSH key needs the
+setup rerun with the current message.
 
 ## The sandbox side
 

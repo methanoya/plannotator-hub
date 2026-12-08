@@ -24,6 +24,8 @@ loops() { local n=0 p; for p in $(pgrep -f -- '--loop'); do tr '\0' ' ' < /proc/
 code() { curl -sk --noproxy '*' -o /dev/null -w '%{http_code}' "$@"; }
 cleanup() {
   [ -x "$H/tunnel.sh" ] && "$H/tunnel.sh" stop >/dev/null 2>&1
+  [ -n "${C2:-}" ] && [ -x "$C2/home/.plannotator-hub/tunnel.sh" ] && "$C2/home/.plannotator-hub/tunnel.sh" stop >/dev/null 2>&1
+  [ -x "$W/wk/.plannotator-hub/tunnel.sh" ] && "$W/wk/.plannotator-hub/tunnel.sh" stop >/dev/null 2>&1
   [ -n "$up_pid" ] && kill "$up_pid" 2>/dev/null
   (cd "$W/hub" && docker compose down --volumes --remove-orphans) >/dev/null 2>&1
   rm -rf "$W"
@@ -56,6 +58,10 @@ check "dashboard needs login"            test "$(code $B/)" = 401
 check "public: install.sh without login" test "$(code $B/_hub/proxy/install.sh)" = 200
 check "dashboard has the connect box"  sh -c "curl -sk --noproxy '*' -u '$AUTH' $B/ | grep -q 'Connect a sandbox'"
 check "dashboard with login"             test "$(code -u "$AUTH" $B/)" = 200
+export HUB_SSH_KEY; HUB_SSH_KEY=$(curl -sk --noproxy '*' -u "$AUTH" $B/_hub/ssh-host-key)
+check "dashboard SSH key = sshd host key" test "$HUB_SSH_KEY" = "$(docker compose exec -T sshd cut -d' ' -f1,2 /etc/ssh/keys/ssh_host_ed25519_key.pub)"
+check "hub install prints the SSH key"   grep -qF "Hub SSH key: $HUB_SSH_KEY" "$W/install1.log"
+check "SSH key needs login"              test "$(code $B/_hub/ssh-host-key)" = 401
 
 echo "== registration"
 cat > "$W/reg" <<EOF
@@ -73,6 +79,13 @@ out=$(echo 'ssh-ed25519 AAAAnotakey x' | PW=$RP "$W/reg" $NAME);  check "bad key
 
 echo "== sandbox"
 check "install needs HUB_SSH_HOST" sh -c "env -u HUB_SSH_HOST HOME='$C/home' HUB_NAME=$NAME HUB_PERSISTENT_FILE='$W/none' ./proxy/install.sh 2>&1 | grep -q 'set HUB_SSH_HOST'"
+ssh-keygen -q -t ed25519 -N '' -f "$W/fakehost"
+HUB_REGISTER_PASSWORD=$RP env -u BASH_ENV HOME="$W/wk" HUB_SSH_HOST=127.0.0.1 HUB_SSH_PORT=$SSHP HUB_NAME=smoke-wk \
+  HUB_PERSISTENT_FILE="$W/wk.persist" PLANNOTATOR_PORT=$UP HUB_SSH_KEY="$(cut -d' ' -f1,2 "$W/fakehost.pub")" \
+  ./proxy/install.sh > "$W/proxy-wk.log" 2>&1 && bad "wrong SSH key refused" \
+  || check "wrong SSH key refused" grep -q 'Host key verification failed' "$W/proxy-wk.log"
+"$W/wk/.plannotator-hub/tunnel.sh" stop >/dev/null 2>&1
+check "install needs HUB_SSH_KEY" sh -c "env -u HUB_SSH_KEY HOME='$C/home' HUB_SSH_HOST=127.0.0.1 HUB_NAME=$NAME HUB_PERSISTENT_FILE='$W/none' ./proxy/install.sh 2>&1 | grep -q 'set HUB_SSH_KEY'"
 HUB_REGISTER_PASSWORD=$RP "${CENV[@]}" ./proxy/install.sh > "$W/proxy1.log" 2>&1 && ok "proxy install" || { bad "proxy install"; tail -20 "$W/proxy1.log"; }
 HUB_REGISTER_PASSWORD=$RP "${CENV[@]}" ./proxy/install.sh > "$W/proxy2.log" 2>&1
 check "dedicated hub key created and used" grep -qxF "HUB_KEY=$C/home/.ssh/plannotator-hub" "$H/env"
@@ -95,7 +108,8 @@ CPIN=sha256//$(openssl x509 -in "$W/hub/certs/cert.pem" -pubkey -noout | openssl
 check "dashboard pin = certificate key pin"   test "$PIN" = "$CPIN"
 check "wrong pin refused" sh -c "! curl -fsS -k --noproxy '*' --pinnedpubkey 'sha256//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' $B/_hub/proxy/install.sh"
 C2=$W/client2; mkdir -p "$C2/home/dl"; : > "$C2/persist.sh"
-(cd "$C2/home/dl" && for f in install.sh register.sh tunnel.sh; do curl -fsS -k --noproxy '*' --pinnedpubkey "$PIN" -O "$B/_hub/proxy/$f" || exit 1; done && chmod +x *.sh) \
+(cd "$C2/home/dl" && curl -fsS -k --noproxy '*' --pinnedpubkey "$PIN" --fail-early --remote-name-all \
+   "$B/_hub/proxy/install.sh" "$B/_hub/proxy/register.sh" "$B/_hub/proxy/tunnel.sh" && chmod +x *.sh) \
   && ok "download with the pin" || bad "download with the pin"
 (cd "$C2/home/dl" && HUB_REGISTER_PASSWORD=$RP env -u BASH_ENV HOME="$C2/home" HUB_SSH_HOST=127.0.0.1 HUB_SSH_PORT=$SSHP \
   HUB_NAME=smoke-two HUB_PERSISTENT_FILE="$C2/persist.sh" PLANNOTATOR_PORT=$UP ./install.sh) > "$W/proxy-two.log" 2>&1 \

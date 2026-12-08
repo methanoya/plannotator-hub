@@ -37,10 +37,11 @@ overwrites values you set.
 The agent installs Plannotator and connects the sandbox to the hub. When it's done, restart the
 agent from a new shell (a new terminal or pane), so it picks up the new settings.
 
-With a clone of this repo in the sandbox, you can also do it by hand:
+With a clone of this repo in the sandbox, you can also do it by hand, with values from the
+dashboard's message:
 
 ```bash
-HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
+HUB_SSH_HOST='<host>' HUB_SSH_KEY='<Hub SSH key>' HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
 ```
 
 ## 3. Review plans

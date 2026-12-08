@@ -19,13 +19,14 @@ fetch("/_hub/sockets/").then(r => r.json()).then(files => {
     fetch(a.href, { method: "HEAD" }).then(r => { li.lastChild.textContent = r.ok ? "" : " (no review open)"; if (!r.ok) a.removeAttribute("href"); });
   }
 });
-fetch("/_hub/setup.json").then(r => r.json()).then(s => {
+Promise.all([fetch("/_hub/setup.json").then(r => r.json()), fetch("/_hub/ssh-host-key").then(r => r.text())]).then(([s, key]) => {
   // everything comes from the address the human opened the dashboard with
   const u = location.origin + "/_hub/proxy/PLANNOTATOR.md";
   document.getElementById("m").textContent =
     "Set up plannotator-hub in this sandbox. Hub address: " + location.origin + "/\n" +
     "Hub key pin: " + s.pin + "\n" +
     "Hub SSH: " + location.hostname + ":" + s.sshPort + "\n" +
+    "Hub SSH key: " + key.trim() + "\n" +
     "Fetch your instructions with:\n" +
     "  curl -fsS -k --pinnedpubkey '" + s.pin + "' " + u + "\n" +
     "Ask me for the registration password.";

@@ -26,7 +26,7 @@ mkdir -p keys certs
 # --- certs/: your own cert.pem + key.pem (e.g. mkcert) win; otherwise self-signed ------------
 names=$(get HUB_CERT_NAMES)
 if [ -z "$names" ]; then
-  names="$(uname -n).local"
+  n=$(uname -n); names="${n%.local}.local"   # macOS may already say <name>.local
   for ip in $(hostname -I 2>/dev/null || true); do names="$names,$ip"; done
 fi
 san="" cn=""
@@ -54,6 +54,12 @@ HUB_CERT_FINGERPRINT=$(openssl x509 -in certs/cert.pem -noout -fingerprint -sha2
 
 port=$(get HUB_HTTPS_PORT); port=${port:-19432}
 sshport=$(get HUB_SSH_PORT); sshport=${sshport:-2222}
+hostkey=""   # sshd writes it at start
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  hostkey=$(docker compose exec -T sshd cat /run/hub/hostkey.pub 2>/dev/null) && [ -n "$hostkey" ] && break
+  sleep 1
+done
+[ -n "$hostkey" ] || hostkey="<see the dashboard>"
 pin=$(openssl x509 -in certs/cert.pem -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | openssl base64 -A)
 echo
 if [ ${#created[@]} -gt 0 ]; then
@@ -67,6 +73,7 @@ Sandboxes: paste this to the agent in each sandbox (also on the dashboard); it a
   Set up plannotator-hub in this sandbox. Hub address: https://$cn:$port/
   Hub key pin: sha256//$pin
   Hub SSH: $cn:$sshport
+  Hub SSH key: $hostkey
   Fetch your instructions with:
     curl -fsS -k --pinnedpubkey 'sha256//$pin' https://$cn:$port/_hub/proxy/PLANNOTATOR.md
   Ask me for the registration password.

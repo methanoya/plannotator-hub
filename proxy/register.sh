@@ -20,7 +20,7 @@ pub=$(cd "$(dirname "$pub")" && pwd)/$(basename "$pub")   # the tunnel later run
 key=${pub%.pub}
 [ -f "$key" ] || die "the private key $key (for $pub) is missing"
 
-opts=(-p "$HUB_SSH_PORT" -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$HOME/.ssh/hub_known_hosts"
+opts=(-p "$HUB_SSH_PORT" -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$HOME/.ssh/hub_known_hosts"
       -o PubkeyAuthentication=no -o PreferredAuthentications=password -o NumberOfPasswordPrompts=1)
 if [ -n "${HUB_PROXY:-}" ]; then
   opts+=(-o "ProxyCommand=socat - PROXY:${HUB_PROXY%:*}:%h:%p,proxyport=${HUB_PROXY##*:}")

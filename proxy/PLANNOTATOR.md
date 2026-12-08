@@ -4,8 +4,8 @@ You are an agent inside a Docker sandbox (`sbx`). Install
 [Plannotator](https://github.com/backnotprop/plannotator) so the human can review your plans in
 their browser through the plannotator-hub. Follow the steps in order; each one is safe to repeat.
 
-The human's message gave you the **hub address**, the **hub key pin** (`sha256//…`) and the
-**hub SSH** host and port. Keep all three: steps 3 and 4 need them. Fetch files from the hub only with
+The human's message gave you the **hub address**, the **hub key pin** (`sha256//…`), the
+**hub SSH** host and port, and the **hub SSH key**. Keep all four: steps 3 and 4 need them. Fetch files from the hub only with
 that pin, as in the human's `curl` command. If curl reports that the pin doesn't match, stop and
 tell the human: you may not be talking to their hub.
 

@@ -6,6 +6,7 @@ mkdir -p /etc/ssh/keys
 mkdir -p /run/hub /var/lib/hub
 rm -f /run/hub/*.sock                                      # tunnels died with the old container
 chown tunnel /run/hub && chmod 755 /run/hub
+cut -d' ' -f1,2 $k.pub > /run/hub/hostkey.pub              # for the dashboard's setup message
 touch /var/lib/hub/registered_keys
 chown register /var/lib/hub /var/lib/hub/registered_keys
 chmod 755 /var/lib/hub && chmod 644 /var/lib/hub/registered_keys

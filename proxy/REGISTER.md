@@ -3,7 +3,7 @@
 You are an agent inside a Docker sandbox (`sbx`). Registration connects this sandbox to the hub on
 the human's machine, so the human can open this sandbox's Plannotator at
 `<hub address>/<SANDBOX_NAME>/`. From the human's message you need the **hub address**, the
-**hub key pin** and the **hub SSH** host and port. Plannotator itself is installed separately
+**hub key pin**, the **hub SSH** host and port, and the **hub SSH key**. Plannotator itself is installed separately
 (PLANNOTATOR.md, next to this file).
 
 ## 1. Get the registration password
@@ -13,18 +13,25 @@ Ask the human for the **hub registration password**. It is `HUB_REGISTER_PASSWOR
 
 ## 2. Run the setup
 
-Download the setup scripts from the hub with the pin, then run them:
+Download the setup scripts from the hub with the pin, then run them. Fill in the values from the
+human's message; run it as one command, so that nothing runs after a failed download:
 
 ```bash
-PIN='sha256//…'                                              # from the human's message
-BASE=<hub address>/_hub/proxy                                # hub address from the human's message
-mkdir -p ~/plannotator-hub-setup && cd ~/plannotator-hub-setup
-for f in install.sh register.sh tunnel.sh; do curl -fsS -k --pinnedpubkey "$PIN" -O "$BASE/$f" || break; done
-chmod +x install.sh register.sh tunnel.sh
-HUB_SSH_HOST=<host> HUB_SSH_PORT=<port> HUB_REGISTER_PASSWORD='<password>' ./install.sh   # "Hub SSH: <host>:<port>"
+PIN='sha256//…'                       # "Hub key pin:"
+BASE='<hub address>/_hub/proxy'       # "Hub address:" + _hub/proxy
+D=~/plannotator-hub-setup
+rm -rf "$D" && mkdir -p "$D" && cd "$D" &&
+curl -fsS -k --pinnedpubkey "$PIN" --fail-early --remote-name-all \
+  "$BASE/install.sh" "$BASE/register.sh" "$BASE/tunnel.sh" &&
+chmod +x install.sh register.sh tunnel.sh &&
+HUB_SSH_HOST='<host>' HUB_SSH_PORT='<port>' \
+HUB_SSH_KEY='<the "Hub SSH key:" line, e.g. ssh-ed25519 AAAA...>' \
+HUB_REGISTER_PASSWORD='<password>' ./install.sh
 ```
 
-If curl reports that the pin doesn't match, stop and tell the human. (With a clone of the
+The setup trusts only that SSH key, so the registration password goes to no server but the hub.
+If curl reports that the pin doesn't match, or ssh reports `Host key verification failed`, stop
+and tell the human. (With a clone of the
 plannotator-hub repo, you can run `proxy/install.sh` from the clone instead.)
 
 Pass the password only through the environment of this one command. Don't write it into a file or
@@ -52,7 +59,7 @@ into `/etc/sandbox-persistent.sh`. The setup is safe to run again. It:
 | `Connection refused` or a timeout | the hub is not running, or a firewall on the hub's machine blocks the port | tell the human to run `hub/install.sh` |
 | `socat is required` | the sandbox has no `socat` | install it (`sudo apt-get install -y socat`) and run step 2 again |
 | `registration failed`, `Permission denied` | wrong password | ask the human again |
-| `REMOTE HOST IDENTIFICATION HAS CHANGED` | the hub was reinstalled with a new host key | confirm with the human, then `ssh-keygen -R '[<host>]:<port>' -f ~/.ssh/hub_known_hosts` (the hub SSH host and port) and run step 2 again |
+| `Host key verification failed` or `REMOTE HOST IDENTIFICATION HAS CHANGED` | the hub's SSH key isn't the one in the message (the hub got a new key, or this isn't the hub) | stop; ask the human for the current message from the hub's dashboard, then run step 2 again with its values |
 | status says "failing to connect"; the log shows `exit 255` | the hub refuses the tunnel | send the human the last lines of `~/.plannotator-hub/tunnel.log` |
 
 ## 4. Report
