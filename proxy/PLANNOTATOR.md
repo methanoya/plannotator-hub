@@ -52,8 +52,14 @@ Registration also sets Plannotator's variables for every shell:
   the hub.
 
 Afterwards, ask the human to restart your agent session **from a new shell** (a new terminal or
-pane, or `bash -l`). Only a new shell reads the variables; an agent restarted from the shell it was
-started in still runs Plannotator on a random port, and the hub shows the sandbox as offline.
+pane, or `bash -l` first). Only a new shell reads the variables. Claude Code's `/restart`, or
+restarting in the shell the agent ran in, does not count: Plannotator then opens reviews on a
+random port, and the hub shows "no review open".
+
+Check with `~/.plannotator-hub/tunnel.sh status`. It looks at the agent processes themselves and
+prints a `WARNING` naming any agent that runs without `PLANNOTATOR_PORT=19432`. Don't check with
+`echo $PLANNOTATOR_PORT` in your shell tool: a new shell has the variable even when your agent
+process doesn't. Pass any warning on to the human, with its fix.
 
 ## 4. Tell the human where to look
 

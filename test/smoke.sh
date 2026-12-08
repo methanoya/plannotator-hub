@@ -94,6 +94,17 @@ check "one marked block, other lines kept" test "$(grep -c 'plannotator-hub >>>'
 check "password not stored" sh -c "! grep -rqF '$RP' '$C'"
 sleep 3
 check "status says connected"          sh -c "'$H/tunnel.sh' status | grep -q 'running, connected'"
+check "status: review open on the port"  sh -c "'$H/tunnel.sh' status | grep -q 'a review is open on port $UP'"
+# port drift: a process named plannotator without PLANNOTATOR_PORT is reported, one with it is not
+mkdir -p "$W/bin" && cp "$(command -v sleep)" "$W/bin/plannotator"
+env -u PLANNOTATOR_PORT "$W/bin/plannotator" 60 & drift_pid=$!
+env PLANNOTATOR_PORT=$UP "$W/bin/plannotator" 60 & fine_pid=$!
+sleep 0.5; st=$("$H/tunnel.sh" status)
+check "status warns about a drifted process"  grep -q "plannotator (pid $drift_pid)" <<<"$st"
+check "status leaves a correct process alone" sh -c "! grep -q 'pid $fine_pid' <<'EOF'
+$st
+EOF"
+kill $drift_pid $fine_pid 2>/dev/null; wait $drift_pid $fine_pid 2>/dev/null
 check "page through the tunnel"        test "$(code -u "$AUTH" $B/$NAME/)" = 200
 check "page is rewritten for the prefix" sh -c "curl -sk --noproxy '*' -u '$AUTH' $B/$NAME/ | grep -q 'src=\"/$NAME/assets/app.js\"'"
 check "/name redirects to /name/"      test "$(code -u "$AUTH" $B/$NAME)" = 302

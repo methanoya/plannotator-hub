@@ -76,3 +76,5 @@ sleep 3
 "$HUB_DIR/tunnel.sh" status || true
 [ "$rc" = 0 ] || exit "$rc"
 echo "Plannotator for this sandbox: <hub address from the human's message>/$HUB_NAME/"
+echo "Next: restart every agent in this sandbox from a NEW shell (a new terminal or pane, or 'bash -l'),"
+echo "so it gets PLANNOTATOR_PORT. Claude Code's /restart doesn't count. Check with: $HUB_DIR/tunnel.sh status"

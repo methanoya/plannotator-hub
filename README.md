@@ -34,8 +34,11 @@ overwrites values you set.
 2. Paste it to the agent in the sandbox.
 3. When the agent asks, give it the registration password (`HUB_REGISTER_PASSWORD` in `hub/.env`).
 
-The agent installs Plannotator and connects the sandbox to the hub. When it's done, restart the
-agent from a new shell (a new terminal or pane), so it picks up the new settings.
+The agent installs Plannotator and connects the sandbox to the hub. When it's done, **restart every
+agent in that sandbox from a new shell** (a new terminal or pane, or `bash -l` first), so they get
+the new settings. Claude Code's `/restart` doesn't count: it reuses the old shell, and the agent's
+reviews then open on a random port the hub can't see. `~/.plannotator-hub/tunnel.sh status` in the
+sandbox warns about every agent that still runs without the settings.
 
 With a clone of this repo in the sandbox, you can also do it by hand, with values from the
 dashboard's message:
@@ -83,7 +86,8 @@ resolve it; use the IP address, and list it in `HUB_CERT_NAMES`.
 | List registered keys | `docker exec plannotator-hub-sshd cat /var/lib/hub/registered_keys` (the last field is the sandbox name) |
 | Revoke a key | `docker exec plannotator-hub-sshd sh -c "grep -v ' <sandbox-name>\$' /var/lib/hub/registered_keys > /tmp/k; cat /tmp/k > /var/lib/hub/registered_keys"`. A tunnel that's already connected stays up until it reconnects or the container restarts |
 | Turn registration off | Set `HUB_REGISTER_PASSWORD=` (empty) in `hub/.env` and rerun `./install.sh` |
-| Check a sandbox's tunnel | `~/.plannotator-hub/tunnel.sh status` in the sandbox; the log is `~/.plannotator-hub/tunnel.log` |
+| Check a sandbox | `~/.plannotator-hub/tunnel.sh status` in the sandbox: the tunnel, whether a review is open, and a warning for agents without the settings. The log is `~/.plannotator-hub/tunnel.log` |
+| A sandbox stays "no review open" while a review is open | Its agent runs without `PLANNOTATOR_PORT`; `tunnel.sh status` names it. Restart it from a new shell |
 
 ## Moving from the old layout
 

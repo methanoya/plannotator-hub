@@ -6,17 +6,47 @@ unset BASH_ENV ENV HUB_REGISTER_PASSWORD   # never re-source the persistent file
 DIR=$(cd "$(dirname "$0")" && pwd)
 LOCK=$DIR/tunnel.lock PIDF=$DIR/tunnel.pid LOG=$DIR/tunnel.log
 
+# Is Plannotator where the tunnel looks? Agents started without the hub's variables open their
+# reviews on a random port. Checks each agent's own environment: $PLANNOTATOR_PORT in a shell says
+# nothing about the agent process that started it.
+plannotator_check() {
+  local port drift="" p
+  port=$( . "$DIR/env" 2>/dev/null; echo "${PLANNOTATOR_PORT:-19432}" )
+  if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "plannotator: a review is open on port $port"
+  else
+    echo "plannotator: no review open on port $port (normal between reviews)"
+  fi
+  for p in $(pgrep -u "$(id -u)" -x 'claude|codex|opencode|plannotator'); do
+    tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "PLANNOTATOR_PORT=$port" && continue
+    drift="$drift  $(cat "/proc/$p/comm" 2>/dev/null) (pid $p)\n"
+  done
+  [ -z "$drift" ] && return 0
+  printf 'WARNING: these run without PLANNOTATOR_PORT=%s, so their reviews open on a random port\n' "$port"
+  printf 'that the hub cannot reach (the dashboard shows "no review open"):\n%b' "$drift"
+  cat <<EOF
+To fix, ask the human to restart each agent from a NEW shell: a new terminal or pane, or run
+'bash -l' first. Claude Code's /restart, or restarting in the same shell, does not count. Or set
+PLANNOTATOR_PORT=$port, PLANNOTATOR_REMOTE=0 and PLANNOTATOR_BROWSER=none in the agent's own
+settings (Claude Code: the "env" block of ~/.claude/settings.json).
+EOF
+}
+
 case "${1:-}" in
   status)
+    rc=1
     if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; then
       # the loop's own lines: "<time> connect ..." before each attempt, "<time> exit N" after it
       case "$(grep -E '^[^ ]+ (connect|exit) ' "$LOG" | tail -n 1)" in
         *" connect "*) echo "tunnel: running, connected or connecting (pid $(cat "$PIDF"))" ;;
         *)             echo "tunnel: running, but failing to connect (pid $(cat "$PIDF")); see the log below" ;;
       esac
-      tail -n 3 "$LOG"; exit 0
+      tail -n 3 "$LOG"; rc=0
+    else
+      echo "tunnel: not running"
     fi
-    echo "tunnel: not running"; exit 1 ;;
+    plannotator_check
+    exit $rc ;;
   stop)
     [ -f "$PIDF" ] && kill -- "-$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; echo "tunnel: stopped"; exit 0 ;;
   --loop)
