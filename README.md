@@ -70,7 +70,7 @@ HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
 ```
 
 The script:
-- registers `~/.ssh/id_ed25519.pub` with the hub, creating the key if it's missing;
+- creates a key pair only for the hub, `~/.ssh/plannotator-hub` (+ `.pub`), and registers it;
 - sets `PLANNOTATOR_REMOTE=0`, `PLANNOTATOR_PORT=19432` and `PLANNOTATOR_BROWSER=none` in
   `/etc/sandbox-persistent.sh`;
 - keeps the tunnel running from there.

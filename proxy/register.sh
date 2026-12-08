@@ -1,6 +1,6 @@
 #!/bin/bash -p
 # Register this sandbox's SSH public key with the plannotator-hub (needs the registration password).
-#   register.sh [public-key-file]      default: ~/.ssh/id_ed25519.pub (created if missing)
+#   register.sh [public-key-file]      default: ~/.ssh/plannotator-hub.pub (a key pair only for the hub, created if missing)
 # Password: HUB_REGISTER_PASSWORD from the environment, otherwise asked on the terminal.
 set -euo pipefail
 DIR=$(cd "$(dirname "$0")" && pwd)
@@ -8,13 +8,13 @@ DIR=$(cd "$(dirname "$0")" && pwd)
 die() { echo "register: $*" >&2; exit 1; }
 : "${HUB_NAME:?run install.sh first}" "${HUB_SSH_HOST:?}" "${HUB_SSH_PORT:?}"
 
-def=$HOME/.ssh/id_ed25519.pub
+def=$HOME/.ssh/plannotator-hub.pub
 pub=${1:-$def}
 if [ ! -f "$pub" ]; then
   [ "$pub" = "$def" ] || die "no such file: $pub"
   mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh"
-  ssh-keygen -q -t ed25519 -N '' -C "$HUB_NAME" -f "$HOME/.ssh/id_ed25519"
-  echo "register: created ~/.ssh/id_ed25519"
+  ssh-keygen -q -t ed25519 -N '' -C "plannotator-hub $HUB_NAME" -f "$HOME/.ssh/plannotator-hub"
+  echo "register: created ~/.ssh/plannotator-hub"
 fi
 pub=$(cd "$(dirname "$pub")" && pwd)/$(basename "$pub")   # the tunnel later runs from another directory
 key=${pub%.pub}

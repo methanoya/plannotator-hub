@@ -20,8 +20,9 @@ HUB_REGISTER_PASSWORD='<password>' proxy/install.sh
 
 Pass the password only through the environment of this one command. Don't write it into a file or
 into `/etc/sandbox-persistent.sh`. The setup is safe to run again. It:
-- registers `~/.ssh/id_ed25519.pub`, creating the key pair if it's missing. To register another
-  key, add its path: `... proxy/install.sh /path/to/key.pub`;
+- creates a key pair only for the hub, `~/.ssh/plannotator-hub` (+ `.pub`), if it's missing, and
+  registers it; your other SSH keys aren't used. To register a different key instead, add its path:
+  `... proxy/install.sh /path/to/key.pub`;
 - copies `register.sh` and `tunnel.sh` to `~/.plannotator-hub/`;
 - adds a marked block to `/etc/sandbox-persistent.sh`. The block sets `PLANNOTATOR_REMOTE=0`,
   `PLANNOTATOR_PORT=19432` and `PLANNOTATOR_BROWSER=none`, and starts the tunnel whenever a

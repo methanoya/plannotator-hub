@@ -73,6 +73,7 @@ out=$(echo 'ssh-ed25519 AAAAnotakey x' | PW=$RP "$W/reg" $NAME);  check "bad key
 echo "== sandbox"
 HUB_REGISTER_PASSWORD=$RP "${CENV[@]}" ./proxy/install.sh > "$W/proxy1.log" 2>&1 && ok "proxy install" || { bad "proxy install"; tail -20 "$W/proxy1.log"; }
 HUB_REGISTER_PASSWORD=$RP "${CENV[@]}" ./proxy/install.sh > "$W/proxy2.log" 2>&1
+check "dedicated hub key created and used" grep -qxF "HUB_KEY=$C/home/.ssh/plannotator-hub" "$H/env"
 check "rerun: key already registered" grep -q 'already registered' "$W/proxy2.log"
 check "one marked block, other lines kept" test "$(grep -c 'plannotator-hub >>>' "$C/persist.sh")$(grep -c 'someone else' "$C/persist.sh")" = 11
 check "password not stored" sh -c "! grep -rqF '$RP' '$C'"
