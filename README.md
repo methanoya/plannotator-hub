@@ -8,7 +8,7 @@ remember any ports.
     https://<host>:19432/                  the connected sandboxes
     https://<host>:19432/<sandbox-name>/   that sandbox's Plannotator
 
-![Three steps: start the hub on your computer, paste the dashboard's message to the agent in each sandbox, then review and comment on the plans in your browser](docs/how-it-feels.svg)
+![Many sandboxes, one address: every sandbox connects to the hub on your computer, and one browser address lists them all and opens their plan reviews. Without the hub, each sandbox needs its own published port](docs/many-sandboxes.svg)
 
 How it works inside, and the security notes: [DESIGN.md](DESIGN.md).
 
