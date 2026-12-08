@@ -16,7 +16,7 @@ fetch("/_hub/sockets/").then(r => r.json()).then(files => {
   for (const n of names) {
     const li = document.createElement("li"), a = document.createElement("a");
     a.href = "/" + n + "/"; a.textContent = n; li.append(a, " …"); l.append(li);
-    fetch(a.href, { method: "HEAD" }).then(r => { li.lastChild.textContent = r.ok ? "" : " (offline)"; if (!r.ok) a.removeAttribute("href"); });
+    fetch(a.href, { method: "HEAD" }).then(r => { li.lastChild.textContent = r.ok ? "" : " (no review open)"; if (!r.ok) a.removeAttribute("href"); });
   }
 });
 fetch("/_hub/setup.json").then(r => r.json()).then(s => {

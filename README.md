@@ -7,6 +7,8 @@ you don't need to remember any ports.
     https://<host>:19432/                  the connected sandboxes
     https://<host>:19432/<sandbox-name>/   that sandbox's Plannotator
 
+![Browsers reach the hub's nginx over HTTPS; each sandbox opens an SSH tunnel to the hub's sshd, which serves its Plannotator as a socket nginx reads](docs/overview.svg)
+
 ## Set up the hub (once, on the host)
 
 Needs Docker with Compose, and openssl.
